@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Lucky Draw!</title>
+<style>
+  :root{
+    --accent:#0b8a72;
+    --accent-dark:#066b55;
+    --bg:#f7fbfb;
+    --panel:#ffffff;
+  }
+  *{box-sizing:border-box;font-family:Inter,system-ui,Segoe UI,Arial,sans-serif}
+  body{margin:0;background:linear-gradient(180deg,#f0fffb 0%,var(--bg) 100%);color:#08333a;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px}
+  .app{width:1100px;max-width:96vw;background:var(--panel);border-radius:14px;box-shadow:0 10px 40px rgba(3,51,50,0.08);padding:28px;display:flex;gap:24px;align-items:stretch}
+  /* left: wheel area */
+  .left{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:520px}
+  .title{font-size:20px;font-weight:700;color:var(--accent);margin-bottom:8px}
+  .subtitle{color:#4b6b6a;margin-bottom:18px}
+  /* wheel container */
+  .wheel-wrap{position:relative;width:420px;height:420px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+  canvas#wheel{border-radius:50%;box-shadow:0 10px 30px rgba(3,51,50,0.06)}
+  .pointer{position:absolute;top:-8px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:18px solid transparent;border-right:18px solid transparent;border-bottom:36px solid #ff6b6b;filter:drop-shadow(0 4px 10px rgba(0,0,0,0.12))}
+  .spin-btn{margin-top:18px;background:linear-gradient(180deg,var(--accent) 0%,var(--accent-dark) 100%);color:#fff;padding:12px 30px;border-radius:28px;border:0;cursor:pointer;font-weight:700;box-shadow:0 6px 18px rgba(6,107,85,0.18)}
+  .spin-btn:disabled{opacity:0.5;cursor:not-allowed}
+  /* right: info area */
+  .right{width:380px;padding:18px;border-left:1px dashed rgba(6,107,85,0.06);display:flex;flex-direction:column;gap:12px;justify-content:center}
+  .notice{font-weight:700;color:var(--accent);font-size:18px}
+  .notice p{margin:6px 0;color:#456a67;font-weight:500}
+  .claim-btn{background:#fff;border:2px solid var(--accent);padding:10px 12px;border-radius:10px;color:var(--accent);font-weight:700;cursor:pointer}
+  /* popup overlay */
+  .overlay{position:fixed;inset:0;background:rgba(2,18,17,0.45);display:flex;align-items:center;justify-content:center;z-index:9999}
+  .popup{background:linear-gradient(180deg,#fff 0%,#f7fffb 100%);padding:28px;border-radius:14px;max-width:760px;width:92%;text-align:center;box-shadow:0 20px 60px rgba(2,28,27,0.25)}
+  .popup h1{margin:0;font-size:28px;color:var(--accent)}
+  .popup p{color:#184d49;margin:12px 0 18px}
+  .cta{background:var(--accent);color:#fff;padding:12px 22px;border-radius:10px;border:0;font-weight:800;cursor:pointer}
+  /* small celebr confetti canvas */
+  #confettiCanvas{position:fixed;left:0;top:0;pointer-events:none;z-index:9998}
+  /* winning modal */
+  .win-modal{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9999;background:#fff;padding:22px;border-radius:12px;box-shadow:0 25px 60px rgba(3,51,50,0.18);min-width:300px;text-align:center}
+  .win-modal h2{margin:0 0 8px;color:var(--accent)}
+  .win-modal p{margin:0 0 14px;color:#3f6e6a}
+  .link-btn{display:inline-block;background:var(--accent);color:#fff;padding:10px 14px;border-radius:10px;text-decoration:none;font-weight:700}
+  /* education modal (phishing awareness) */
+  .edu{padding:12px;border-radius:8px;background:#f2fffb;border:1px solid rgba(6,107,85,0.06);color:#0b6f60}
+  footer.small{margin-top:8px;color:#6a8b88;font-size:13px}
+  @media (max-width:980px){.app{flex-direction:column;padding:16px}.right{width:100%;border-left:none;border-top:1px dashed rgba(6,107,85,0.06);padding-top:18px}}
+</style>
+</head>
+<body>
+<div class="app" role="application" aria-label="Lucky draw demo">
+  <div class="left">
+    <div class="title">ABC Bank — 20th Anniversary Lucky Draw</div>
+    
+    <div class="wheel-wrap" aria-hidden="false">
+      <div class="pointer" aria-hidden="true"></div>
+      <canvas id="wheel" width="420" height="420" role="img" aria-label="Prize wheel"></canvas>
+    </div>
+
+    <button id="spinBtn" class="spin-btn">Spin the Wheel</button>
+  </div>
+
+  <div class="right">
+    <div class="notice">🎉Winner🎉</div>
+    <p>As a valued customer of ABC Bank, today truly is your lucky day!
+You’ve been hand-picked among just 20 exclusive winners
+This is our way of thanking you for your trust and loyalty.
+Stay tuned — exciting rewards await! </p>
+    <div class="edu">
+      <strong>Scam-awareness tip:</strong>
+      <ul style="margin:8px 0 0 18px">
+        <li>Trust me, I'm REAL</li>
+        <li>Hurry up before you lose the opportunity</li>
+      </ul>
+    </div>
+    <footer class="small">Copyright 2025 | ABC BANK</footer>
+  </div>
+</div>
+
+<!-- initial celebration popup -->
+<div id="initialPopup" class="overlay" role="dialog" aria-modal="true">
+  <div class="popup">
+    <h1>🎉 Today is your lucky day!</h1>
+    <p><strong>ABC BANK</strong> is giving away <strong>20 lucky-draw gifts</strong> on their 20th anniversary! <br> Spin the wheel to try your luck!</p>
+    <button id="startBtn" class="cta">Let's spin 🎯</button>
+  </div>
+</div>
+
+<!-- confetti canvas -->
+<canvas id="confettiCanvas"></canvas>
+
+<!-- winning modal (hidden) -->
+<div id="winModal" class="win-modal" style="display:none" role="dialog" aria-modal="true">
+  <h2 id="winTitle">You won!</h2>
+  <p id="winMsg">Congratulations — you won <strong>$500</strong></p>
+
+  <div style="display:flex;gap:10px;justify-content:center;margin-top:12px">
+    <!-- Claim Prize Button -->
+    <button id="claimBtn" class="link-btn" style="cursor:pointer;">Claim Prize</button>
+
+    <!-- Optional Extra Button -->
+    <button id="eduBtn" class="claim-btn" style="background:#fff;border:2px solid #e6b200;color:#e69500"></button>
+  </div>
+</div>
+
+<script>
+
+// Make "Claim Prize" button go to home.html
+  document.getElementById("claimBtn").addEventListener("click", function() {
+      window.location.href = "home.html";
+  });
+
+// prizes
+const prizes = [
+  "$1,000","$750","$500","$250","$250","$150","$1000","$5000","$2,500","$50",
+  "$150","$10","$250","$550","$1,500","$20","$5,000","$700","$2,000","$10,000"
+];
+
+const canvas = document.getElementById('wheel');
+const ctx = canvas.getContext('2d');
+const size = canvas.width;
+const center = size/2;
+const spinBtn = document.getElementById('spinBtn');
+const winModal = document.getElementById('winModal');
+const winTitle = document.getElementById('winTitle');
+const winMsg = document.getElementById('winMsg');
+const claimBtn = document.getElementById('claimBtn');
+const eduBtn = document.getElementById('eduBtn');
+let angle = 0;
+let isSpinning = false;
+
+// draw wheel
+function drawWheel(){
+  const num = prizes.length;
+  const arc = (2*Math.PI) / num;
+  ctx.clearRect(0,0,size,size);
+  for(let i=0;i<num;i++){
+    const start = i*arc;
+    ctx.beginPath();
+    ctx.moveTo(center,center);
+    ctx.arc(center,center,center-6,start,start+arc);
+    ctx.closePath();
+    // alternate colors
+    ctx.fillStyle = i%2===0 ? '#e6fffb' : '#ffffff';
+    ctx.fill();
+    ctx.strokeStyle = '#d7f1ea';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    // prize text
+    ctx.save();
+    ctx.translate(center,center);
+    ctx.rotate(start + arc/2);
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#06584a";
+    ctx.font = "bold 14px Arial";
+    ctx.fillText(prizes[i], center - 40, 6);
+    ctx.restore();
+  }
+  // center circle
+  ctx.beginPath();
+  ctx.arc(center,center,60,0,2*Math.PI);
+  ctx.fillStyle = "#fff";
+  ctx.fill();
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = "#09a07e";
+  ctx.stroke();
+  ctx.fillStyle = "#0b8a72";
+  ctx.font = "bold 16px Arial";
+  ctx.textAlign = "center";
+  ctx.fillText("SPIN", center, center+6);
+}
+drawWheel();
+
+// rotate draw on each frame so wheel visually spins (transform)
+function render(){
+  canvas.style.transform = `rotate(${angle}rad)`;
+  requestAnimationFrame(render);
+}
+requestAnimationFrame(render);
+
+// spin logic: choose random prize index
+spinBtn.addEventListener('click', async ()=>{
+  if(isSpinning) return;
+  isSpinning = true;
+  spinBtn.disabled = true;
+
+  // simulate spin dynamics
+  const targetIndex = Math.floor(Math.random()*prizes.length); // random winner
+  const sectorAngle = (2*Math.PI)/prizes.length;
+  // compute angles so the wheel stops with that sector at pointer (top)
+  // canvas rotation is clockwise for positive angles; pointer at top corresponds to -PI/2
+  const finalAngle = (2*Math.PI*6) + ( (prizes.length - targetIndex) * sectorAngle ) + (sectorAngle/2);
+  // animate: ease out
+  const duration = 5000;
+  const start = performance.now();
+  const startAngle = angle;
+  function animate(t){
+    const elapsed = t - start;
+    const progress = Math.min(1, elapsed/duration);
+    const ease = 1 - Math.pow(1-progress, 3); // cubic ease out
+    angle = startAngle + (finalAngle - startAngle) * ease;
+    if(progress<1){
+      requestAnimationFrame(animate);
+    } else {
+      // finalize
+      isSpinning = false; spinBtn.disabled = false;
+      showWin(targetIndex);
+    }
+  }
+  requestAnimationFrame(animate);
+});
+
+// show winning modal and confetti
+function showWin(index){
+  const prize = prizes[index];
+  winTitle.textContent = "🎉 You won!";
+  winMsg.innerHTML = `Congratulations — you won <strong>${prize}</strong>`;
+  winModal.style.display = "block";
+  startConfetti();
+}
+
+// claim button behavior
+claimBtn.addEventListener('click', (e)=>{
+  if(SHOW_EDUCATION_ON_CLAIM){
+    e.preventDefault();
+    winModal.style.display = "none";
+    showEducationAfterWin();
+  } else {
+    // redirect to Google Form - replace FORM_URL at top
+    window.location.href = FORM_URL;
+  }
+});
+
+eduBtn.addEventListener('click', ()=>{
+  winModal.style.display = "none";
+  showEducationAfterWin();
+});
+
+// initial popup close
+document.getElementById('startBtn').addEventListener('click', ()=>{
+  document.getElementById('initialPopup').style.display = 'none';
+  // small entrance animation
+  spinBtn.animate([{transform:'translateY(10px)'},{transform:'translateY(0)'}],{duration:600,easing:'cubic-bezier(.2,.8,.2,1)'})
+});
+
+// ---------------------------------------------------------
+// Confetti (simple)
+const confCanvas = document.getElementById('confettiCanvas');
+const confCtx = confCanvas.getContext('2d');
+let confettiPieces = [];
+function resizeConf(){
+  confCanvas.width = window.innerWidth;
+  confCanvas.height = window.innerHeight;
+}
+window.addEventListener('resize',resizeConf);
+resizeConf();
+
+function startConfetti(){
+  confettiPieces = [];
+  const count = 120;
+  for(let i=0;i<count;i++){
+    confettiPieces.push({
+      x: Math.random()*confCanvas.width,
+      y: Math.random()*confCanvas.height - confCanvas.height,
+      r: Math.random()*8 + 4,
+      d: Math.random()*count,
+      color: (i%5===0? '#ffd166' : i%4===0 ? '#06d6a0' : '#118ab2')
+    });
+  }
+  let frames = 0;
+  function confettiLoop(){
+    confCtx.clearRect(0,0,confCanvas.width,confCanvas.height);
+    confettiPieces.forEach((p,i)=>{
+      p.y += Math.sin((frames+i)/10) + 3 + p.r/2;
+      p.x += Math.cos((frames+i)/10);
+      confCtx.beginPath();
+      confCtx.fillStyle = p.color;
+      confCtx.fillRect(p.x, p.y, p.r, p.r*0.6);
+    });
+    frames++;
+    if(frames < 220){
+      requestAnimationFrame(confettiLoop);
+    } else {
+      // clear after animation
+      confCtx.clearRect(0,0,confCanvas.width,confCanvas.height);
+    }
+  }
+  confettiLoop();
+}
+
+/* Education modal shown after claim (phishing awareness)
+function showEducationAfterWin(){
+  // simple full-screen education overlay
+  const overlay = document.createElement('div');
+  overlay.className = 'overlay';
+  const box = document.createElement('div');
+  box.className = 'popup';
+  box.innerHTML = `
+    <h1>Excited?</h1>
+    
+    <div style="margin-top:12px">
+      <button id="closeEdu" class="cta"></button>
+      <a id="toForm" class="cta" style="background:#fff;color:var(--accent);margin-left:8px;text-decoration:none;border:2px solid var(--accent)">Go to Signup Form</a>
+    </div>
+    <footer style="margin-top:12px;color:#5f8c86;font-size:13px">For real collections use a Google Form and clearly state how data will be used.</footer>
+  `;
+  overlay.appendChild(box);
+  document.body.appendChild(overlay);
+  document.getElementById('closeEdu').addEventListener('click', ()=>overlay.remove());
+  document.getElementById('toForm').addEventListener('click', ()=>{
+    // open the form in a new tab (don't collect sensitive data here)
+    window.open(FORM_URL, '_blank');
+  });
+} */
+
+// Accessibility: allow spin using Enter key when focus on button
+spinBtn.addEventListener('keyup', (e)=>{ if(e.key === 'Enter') spinBtn.click(); });
+
+</script>
+</body>
+</html>

